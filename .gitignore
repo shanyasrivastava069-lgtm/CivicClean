@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Production build outputs
+client/dist/
+dist/
+
+# Environment variables (keep .env.example, ignore real secrets)
+.env
+server/.env
+client/.env
+
+# Local SQLite database & user-uploaded test media (seed assets auto-generate on startup)
+server/*.db
+server/*.db-shm
+server/*.db-wal
+server/uploads/*
+!server/uploads/seed-*.svg
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
