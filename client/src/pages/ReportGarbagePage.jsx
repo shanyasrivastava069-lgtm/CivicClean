@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api/client';
 import WasteMap from '../components/WasteMap';
+import { prepareUploadImage } from '../utils/imageUpload';
 import { WASTE_TAB_STYLES, WASTE_TYPES } from '../utils/tabStyles';
 
 export default function ReportGarbagePage() {
@@ -21,6 +22,7 @@ export default function ReportGarbagePage() {
 
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState('');
+  const [photoConverting, setPhotoConverting] = useState(false);
   const [wasteType, setWasteType] = useState(WASTE_TYPES[0]);
   const [description, setDescription] = useState('');
   const [coords, setCoords] = useState({ latitude: 12.9716, longitude: 77.5946 });
@@ -30,17 +32,21 @@ export default function ReportGarbagePage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const handleFileSelected = (file) => {
+  const handleFileSelected = async (file) => {
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setError('Please select a valid image file.');
-      return;
-    }
     setError('');
-    setPhotoFile(file);
-    const reader = new FileReader();
-    reader.onload = () => setPhotoPreview(String(reader.result || ''));
-    reader.readAsDataURL(file);
+    setPhotoConverting(true);
+    try {
+      const prepared = await prepareUploadImage(file);
+      if (prepared) {
+        setPhotoFile(prepared.file);
+        setPhotoPreview(prepared.previewUrl);
+      }
+    } catch (err) {
+      setError(err.message || 'Please select a valid image file (JPG, PNG, WEBP, or HEIC).');
+    } finally {
+      setPhotoConverting(false);
+    }
   };
 
   const reverseLookupAddress = async (lat, lng) => {
@@ -168,20 +174,31 @@ export default function ReportGarbagePage() {
             <input
               ref={cameraInputRef}
               type="file"
-              accept="image/*"
+              accept="image/*,.heic,.heif"
               capture="environment"
               className="hidden"
-              onChange={(e) => handleFileSelected(e.target.files?.[0])}
+              onChange={(e) => {
+                handleFileSelected(e.target.files?.[0]);
+                e.target.value = '';
+              }}
             />
             <input
               ref={galleryInputRef}
               type="file"
-              accept="image/*"
+              accept="image/*,.heic,.heif"
               className="hidden"
-              onChange={(e) => handleFileSelected(e.target.files?.[0])}
+              onChange={(e) => {
+                handleFileSelected(e.target.files?.[0]);
+                e.target.value = '';
+              }}
             />
 
-            {photoPreview ? (
+            {photoConverting ? (
+              <div className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 py-10 text-xs font-semibold text-emerald-800">
+                <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+                Converting HEIC photo for preview &amp; upload...
+              </div>
+            ) : photoPreview ? (
               <div className="relative mt-4 overflow-hidden rounded-xl border border-slate-200">
                 <img
                   src={photoPreview}
@@ -324,10 +341,14 @@ export default function ReportGarbagePage() {
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || photoConverting}
               className="w-full rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-emerald-700 hover:shadow-md hover:shadow-emerald-600/20 active:scale-[0.98] disabled:opacity-60"
             >
-              {submitting ? 'Submitting Complaint...' : 'Submit Waste Report'}
+              {submitting
+                ? 'Submitting Complaint...'
+                : photoConverting
+                  ? 'Processing Image...'
+                  : 'Submit Waste Report'}
             </button>
           </div>
         </div>
