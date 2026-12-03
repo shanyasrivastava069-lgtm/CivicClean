@@ -1,5 +1,7 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { Router } from 'express';
-import { db } from '../db.js';
+import { db, uploadsDir } from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { uploadPhoto } from '../middleware/upload.js';
 
@@ -210,5 +212,39 @@ router.patch(
     return res.json({ report: mapComplaint(updated) });
   }
 );
+
+function removeUnusedUpload(assetUrl) {
+  if (!assetUrl || !assetUrl.startsWith('/uploads/')) return;
+  const filename = path.basename(assetUrl);
+  if (filename.startsWith('seed-')) return;
+
+  const refCount = db
+    .prepare('SELECT COUNT(*) AS count FROM complaints WHERE image_url = ? OR resolved_image_url = ?')
+    .get(assetUrl, assetUrl).count;
+  if (refCount > 0) return;
+
+  const fullPath = path.join(uploadsDir, filename);
+  if (fs.existsSync(fullPath)) {
+    fs.unlinkSync(fullPath);
+  }
+}
+
+router.delete('/:id', requireAuth, requireRole('admin'), (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'Invalid report ID.' });
+  }
+
+  const existing = db.prepare('SELECT * FROM complaints WHERE id = ?').get(id);
+  if (!existing) {
+    return res.status(404).json({ error: 'Complaint report not found.' });
+  }
+
+  db.prepare('DELETE FROM complaints WHERE id = ?').run(id);
+  removeUnusedUpload(existing.image_url);
+  removeUnusedUpload(existing.resolved_image_url);
+
+  return res.json({ deletedId: id, message: 'Complaint deleted successfully.' });
+});
 
 export default router;
