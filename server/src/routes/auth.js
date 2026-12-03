@@ -19,8 +19,10 @@ router.post('/register', (req, res) => {
   const name = String(req.body?.name || '').trim();
   const email = String(req.body?.email || '').trim().toLowerCase();
   const password = String(req.body?.password || '');
-  const requestedRole = req.body?.role === 'admin' ? 'admin' : 'citizen';
 
+  if (req.body?.role && req.body.role !== 'citizen') {
+    return res.status(403).json({ error: 'Public registration is restricted to citizen accounts only.' });
+  }
   if (name.length < 2) {
     return res.status(400).json({ error: 'Name must be at least 2 characters.' });
   }
@@ -39,7 +41,7 @@ router.post('/register', (req, res) => {
   const passwordHash = bcrypt.hashSync(password, 10);
   const result = db
     .prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)')
-    .run(name, email, passwordHash, requestedRole);
+    .run(name, email, passwordHash, 'citizen');
 
   const created = db.prepare('SELECT * FROM users WHERE id = ?').get(Number(result.lastInsertRowid));
   const user = sanitizeUser(created);
