@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CivicClean — Project Presentation &amp; Flowcharts</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --border: #e2e8f0;
+      --primary: #059669;
+      --primary-foreground: #ffffff;
+      --accent: #d1fae5;
+      --warning: #f59e0b;
+      --success: #10b981;
+    }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="mx-auto max-w-5xl p-4 sm:p-6 space-y-4">
+    <!-- Top Slide Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 shadow-sm">
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-wider text-[var(--primary)]">Project Presentation Deck</p>
+        <h1 class="text-base sm:text-lg font-bold truncate">CivicClean — Public Waste Collection Monitoring System</h1>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="prevBtn" type="button" class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs font-semibold hover:opacity-80 disabled:opacity-40">
+          ← Prev
+        </button>
+        <span id="slideCounter" class="font-mono text-xs font-semibold px-2 tabular-nums">1 / 9</span>
+        <button id="nextBtn" type="button" class="rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] px-3 py-1.5 text-xs font-semibold hover:opacity-90 disabled:opacity-40">
+          Next →
+        </button>
+      </div>
+    </div>
+
+    <!-- Slide Strip Pills -->
+    <div id="slidePills" class="flex items-center gap-1.5 overflow-x-auto pb-1 whitespace-nowrap text-xs"></div>
+
+    <!-- Main Slide Canvas -->
+    <div id="slideStage" class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-8 shadow-sm min-w-0"></div>
+
+    <!-- Footer Hint -->
+    <p class="text-xs text-[var(--muted-foreground)] text-center">
+      Tip: Use Left / Right arrow keys or the pills above to jump between slides.
+    </p>
+  </div>
+
+  <script>
+    const slides = [
+      {
+        pill: '1. Title',
+        tag: 'Slide 1 · Overview',
+        title: 'CivicClean: Public Waste Collection Monitoring System',
+        subtitle: 'A full-stack mobile-friendly web application connecting Citizens and Municipal Sanitation Admins with live GPS, camera evidence, and Before & After verification.',
+        render: () => `
+          <div class="grid gap-4 sm:grid-cols-3 mt-4">
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4">
+              <p class="text-xs font-bold text-[var(--primary)] uppercase">Citizen Portal</p>
+              <p class="mt-1.5 text-sm font-semibold">Camera + GPS Reporting</p>
+              <p class="mt-1 text-xs text-[var(--muted-foreground)]">Snap garbage photos, tag GPS in 1 click, and track cleanup progress with Before &amp; After proof.</p>
+            </div>
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4">
+              <p class="text-xs font-bold text-[var(--primary)] uppercase">Admin Dashboard</p>
+              <p class="mt-1.5 text-sm font-semibold">Spatial Map &amp; Dispatch</p>
+              <p class="mt-1 text-xs text-[var(--muted-foreground)]">Monitor color-coded OpenStreetMap pins, filter queues, update status, and upload cleanup proof.</p>
+            </div>
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4">
+              <p class="text-xs font-bold text-[var(--primary)] uppercase">Developer Support</p>
+              <p class="mt-1.5 text-sm font-semibold">Built-in Contact Page</p>
+              <p class="mt-1 text-xs text-[var(--muted-foreground)]">Dedicated Contact Me page logging issues and composing emails to shanyasrivastava069@gmail.com.</p>
+            </div>
+          </div>
+        `
+      },
+      {
+        pill: '2. Architecture Flow',
+        tag: 'Slide 2 · System Flowchart',
+        title: 'End-to-End System Architecture Flowchart',
+        subtitle: 'How data moves from Citizen/Admin browsers through REST APIs to SQLite storage and local media files.',
+        render: () => `
+          <div class="mt-4 overflow-x-auto">
+            <svg viewBox="0 0 860 300" class="w-full min-w-[640px] h-auto" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+                </marker>
+              </defs>
+
+              <rect x="20" y="25" width="200" height="72" rx="12" fill="var(--background)" stroke="var(--border)" stroke-width="1.5"/>
+              <text x="120" y="54" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">Citizen Browser / Mobile</text>
+              <text x="120" y="74" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Camera + GPS + Tracking</text>
+
+              <rect x="20" y="120" width="200" height="72" rx="12" fill="var(--background)" stroke="var(--border)" stroke-width="1.5"/>
+              <text x="120" y="149" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">Municipal Admin</text>
+              <text x="120" y="169" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Map Pins + Status + Proof</text>
+
+              <rect x="20" y="215" width="200" height="65" rx="12" fill="var(--background)" stroke="var(--border)" stroke-width="1.5"/>
+              <text x="120" y="244" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">Contact / Support UI</text>
+              <text x="120" y="263" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Issues -> Developer Email</text>
+
+              <rect x="280" y="75" width="180" height="145" rx="14" fill="var(--background)" stroke="var(--primary)" stroke-width="2"/>
+              <text x="370" y="112" text-anchor="middle" font-size="13" font-weight="700" fill="var(--primary)">React + Vite SPA</text>
+              <text x="370" y="135" text-anchor="middle" font-size="12" fill="var(--foreground)">Tailwind CSS UI</text>
+              <text x="370" y="155" text-anchor="middle" font-size="12" fill="var(--foreground)">React-Leaflet Maps</text>
+              <text x="370" y="175" text-anchor="middle" font-size="12" fill="var(--foreground)">Axios + JWT Interceptor</text>
+              <text x="370" y="195" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Port 5173 (/api proxy)</text>
+
+              <rect x="520" y="75" width="160" height="145" rx="14" fill="var(--background)" stroke="var(--border)" stroke-width="2"/>
+              <text x="600" y="112" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">Express.js API</text>
+              <text x="600" y="135" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">/auth (JWT + bcrypt)</text>
+              <text x="600" y="155" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">/reports (Multer)</text>
+              <text x="600" y="175" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">/contact (Tickets)</text>
+              <text x="600" y="195" text-anchor="middle" font-size="12" fill="var(--primary)">Port 5000</text>
+
+              <rect x="725" y="45" width="120" height="90" rx="12" fill="var(--background)" stroke="var(--border)" stroke-width="1.5"/>
+              <text x="785" y="82" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">SQLite DB</text>
+              <text x="785" y="102" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">users, complaints,</text>
+              <text x="785" y="118" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">contact_messages</text>
+
+              <rect x="725" y="165" width="120" height="90" rx="12" fill="var(--background)" stroke="var(--border)" stroke-width="1.5"/>
+              <text x="785" y="202" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">/uploads</text>
+              <text x="785" y="222" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Before &amp; After</text>
+              <text x="785" y="238" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Waste Photos</text>
+
+              <line x1="220" y1="61" x2="278" y2="115" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arrow)"/>
+              <line x1="220" y1="156" x2="278" y2="150" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arrow)"/>
+              <line x1="220" y1="247" x2="278" y2="190" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arrow)"/>
+              <line x1="460" y1="148" x2="518" y2="148" stroke="var(--primary)" stroke-width="2" marker-end="url(#arrow)"/>
+              <line x1="680" y1="125" x2="723" y2="95" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arrow)"/>
+              <line x1="680" y1="175" x2="723" y2="205" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arrow)"/>
+            </svg>
+          </div>
+        `
+      },
+      {
+        pill: '3. User Flow',
+        tag: 'Slide 3 · Operational Flowchart',
+        title: 'Complaint Lifecycle & Role-Based Flow',
+        subtitle: 'Step-by-step lifecycle from citizen submission to municipal resolution and Before/After verification.',
+        render: () => `
+          <div class="mt-4 grid gap-3 sm:grid-cols-5 text-xs">
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5">
+              <span class="inline-block rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] px-2 py-0.5 font-bold">Step 1</span>
+              <p class="mt-2 font-bold">Login / Register</p>
+              <p class="mt-1 text-[var(--muted-foreground)]">User chooses Citizen or Admin role. Backend issues signed JWT token.</p>
+            </div>
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5">
+              <span class="inline-block rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] px-2 py-0.5 font-bold">Step 2</span>
+              <p class="mt-2 font-bold">Snap &amp; GPS Tag</p>
+              <p class="mt-1 text-[var(--muted-foreground)]">Citizen captures photo, clicks Use My GPS (or picks map pin), sets waste type.</p>
+            </div>
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5">
+              <span class="inline-block rounded-full bg-[var(--warning)] text-black px-2 py-0.5 font-bold">Step 3</span>
+              <p class="mt-2 font-bold">Pending Pin</p>
+              <p class="mt-1 text-[var(--muted-foreground)]">Saved in SQLite as Pending. Red marker appears on Admin Leaflet Map.</p>
+            </div>
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5">
+              <span class="inline-block rounded-full bg-[var(--accent)] text-[var(--foreground)] px-2 py-0.5 font-bold">Step 4</span>
+              <p class="mt-2 font-bold">Crew Dispatch</p>
+              <p class="mt-1 text-[var(--muted-foreground)]">Admin updates status to In Progress (Amber) and adds crew remarks.</p>
+            </div>
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5">
+              <span class="inline-block rounded-full bg-[var(--success)] text-white px-2 py-0.5 font-bold">Step 5</span>
+              <p class="mt-2 font-bold">Resolved + Proof</p>
+              <p class="mt-1 text-[var(--muted-foreground)]">Admin uploads After photo (Green pin). Citizen verifies via Before/After slider.</p>
+            </div>
+          </div>
+        `
+      },
+      {
+        pill: '4. Tech by Section',
+        tag: 'Slide 4 · Section-Wise Technologies',
+        title: 'Where Each Technology Is Used',
+        subtitle: 'Exact mapping of HTML, CSS, JavaScript/React, Maps, Backend, and Database across the codebase.',
+        render: () => `
+          <div class="mt-4 overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] uppercase">
+                  <th class="py-2 pr-3">Project Section</th>
+                  <th class="py-2 pr-3">Technologies Used</th>
+                  <th class="py-2">Key Files &amp; Role</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--border)]">
+                <tr>
+                  <td class="py-2.5 pr-3 font-semibold">Document &amp; Markup</td>
+                  <td class="py-2.5 pr-3">HTML5, JSX, Google Fonts</td>
+                  <td class="py-2.5 text-[var(--muted-foreground)]">client/index.html, mobile viewport, camera input capture="environment"</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 pr-3 font-semibold">Styling &amp; Responsive UI</td>
+                  <td class="py-2.5 pr-3">Tailwind CSS v4, CSS3, Lucide Icons</td>
+                  <td class="py-2.5 text-[var(--muted-foreground)]">client/src/index.css, @tailwindcss/vite, responsive mobile-first layouts</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 pr-3 font-semibold">Frontend Framework</td>
+                  <td class="py-2.5 pr-3">React 18, Vite 6, React Router v7</td>
+                  <td class="py-2.5 text-[var(--muted-foreground)]">App.jsx, AuthContext.jsx, ProtectedRoute.jsx, 6 page views</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 pr-3 font-semibold">Maps &amp; GPS Location</td>
+                  <td class="py-2.5 pr-3">Leaflet, React-Leaflet, OpenStreetMap, Browser Geolocation API, Nominatim</td>
+                  <td class="py-2.5 text-[var(--muted-foreground)]">WasteMap.jsx (color-coded pins &amp; picker), ReportGarbagePage.jsx</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 pr-3 font-semibold">API Communication</td>
+                  <td class="py-2.5 pr-3">Axios, Multipart FormData, Vite Proxy</td>
+                  <td class="py-2.5 text-[var(--muted-foreground)]">client/src/api/client.js (JWT Bearer interceptor), vite.config.js</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 pr-3 font-semibold">Backend Server &amp; Auth</td>
+                  <td class="py-2.5 pr-3">Node.js v24, Express 4, JWT, bcryptjs, Multer, CORS</td>
+                  <td class="py-2.5 text-[var(--muted-foreground)]">server/src/index.js, routes/auth.js, reports.js, contact.js, upload.js</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 pr-3 font-semibold">Database &amp; Media</td>
+                  <td class="py-2.5 pr-3">SQLite (node:sqlite) + Local /uploads Disk (MongoDB/PostgreSQL &amp; Cloudinary optional)</td>
+                  <td class="py-2.5 text-[var(--muted-foreground)]">server/src/db.js (users, complaints, contact_messages), server/uploads/</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        `
+      },
+      {
+        pill: '5. Citizen Features',
+        tag: 'Slide 5 · Citizen Pages & Functions',
+        title: 'Citizen Module Functions',
+        subtitle: 'Built for fast mobile reporting and transparent progress tracking.',
+        render: () => `
+          <div class="mt-4 grid gap-4 sm:grid-cols-2 text-xs">
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-2">
+              <p class="text-sm font-bold">Report Garbage Page (/report)</p>
+              <ul class="space-y-1.5 text-[var(--muted-foreground)]">
+                <li>• Mobile rear-camera trigger (capture="environment") + gallery upload</li>
+                <li>• Live image preview before submission (FileReader API)</li>
+                <li>• One-click GPS detection (navigator.geolocation)</li>
+                <li>• Reverse geocoding via OpenStreetMap Nominatim + editable address</li>
+                <li>• Interactive Leaflet map click-to-move pin picker</li>
+                <li>• 5 waste categories + description validation</li>
+              </ul>
+            </div>
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-2">
+              <p class="text-sm font-bold">My Complaints Page (/my-complaints)</p>
+              <ul class="space-y-1.5 text-[var(--muted-foreground)]">
+                <li>• Live status tabs: All, Pending, In Progress, Resolved with counts</li>
+                <li>• Before &amp; After photo strip directly on resolved complaint cards</li>
+                <li>• Crew remarks banner showing municipal dispatch notes</li>
+                <li>• BeforeAfterModal: Side-by-Side view + interactive range drag slider</li>
+                <li>• Instant refresh and new-report confirmation banner</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      {
+        pill: '6. Admin Features',
+        tag: 'Slide 6 · Municipal Admin Dashboard',
+        title: 'Admin Monitoring & Dispatch Functions (/admin)',
+        subtitle: 'Central command center for sanitation officers.',
+        render: () => `
+          <div class="mt-4 grid gap-4 sm:grid-cols-2 text-xs">
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-2">
+              <p class="text-sm font-bold">KPI Cards &amp; Interactive Map</p>
+              <ul class="space-y-1.5 text-[var(--muted-foreground)]">
+                <li>• Summary cards: Total, Pending, In Progress, Resolved, Resolution Rate %</li>
+                <li>• Color-coded custom SVG Leaflet markers (Red, Amber, Green)</li>
+                <li>• Popup cards showing thumbnail, address, status badge &amp; Manage button</li>
+                <li>• Clicking a row or map pin smoothly flies the map to that coordinate</li>
+              </ul>
+            </div>
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-2">
+              <p class="text-sm font-bold">Filterable Queue &amp; Ticket Closure</p>
+              <ul class="space-y-1.5 text-[var(--muted-foreground)]">
+                <li>• Live search across ID, address, description, citizen name</li>
+                <li>• Filter dropdowns by Status and Waste Type</li>
+                <li>• Inline Update Drawer: change status, write crew notes</li>
+                <li>• Upload After-Cleanup Proof photo (PATCH /reports/:id)</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      {
+        pill: '7. Contact & Auth',
+        tag: 'Slide 7 · Auth & Developer Support',
+        title: 'Role-Based Auth & Contact Me Page',
+        subtitle: 'Secure access control plus direct issue reporting to the developer.',
+        render: () => `
+          <div class="mt-4 grid gap-4 sm:grid-cols-2 text-xs">
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-2">
+              <p class="text-sm font-bold">Landing &amp; Login Pages (/, /login)</p>
+              <ul class="space-y-1.5 text-[var(--muted-foreground)]">
+                <li>• Landing page displays live database stats from GET /reports/stats</li>
+                <li>• Separate Citizen &amp; Municipal Admin role selector</li>
+                <li>• Password hashing with bcryptjs + 7-day JWT sessions</li>
+                <li>• 1-click Demo Citizen and Demo Admin autofill buttons</li>
+                <li>• Route protection via ProtectedRoute.jsx</li>
+              </ul>
+            </div>
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-2">
+              <p class="text-sm font-bold">Contact Me Page (/contact)</p>
+              <ul class="space-y-1.5 text-[var(--muted-foreground)]">
+                <li>• Placed in top Navbar right beside Sign in / Register</li>
+                <li>• Displays developer email: shanyasrivastava069@gmail.com</li>
+                <li>• One-click Copy Email, Email App (mailto:), and Open in Gmail</li>
+                <li>• Logs issues to SQLite contact_messages via POST /api/contact</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      {
+        pill: '8. Database & APIs',
+        tag: 'Slide 8 · Backend & Schema',
+        title: 'Database Tables & REST API Endpoints',
+        subtitle: 'Normalized relational schema in SQLite and REST endpoints in Express.',
+        render: () => `
+          <div class="mt-4 grid gap-4 sm:grid-cols-2 text-xs">
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4">
+              <p class="text-sm font-bold mb-2">SQLite Tables (server/src/db.js)</p>
+              <div class="space-y-2 text-[var(--muted-foreground)]">
+                <p><strong class="text-[var(--foreground)]">users:</strong> id, name, email, password_hash, role, created_at</p>
+                <p><strong class="text-[var(--foreground)]">complaints:</strong> id, citizen_id (FK), waste_type, description, image_url, resolved_image_url, latitude, longitude, address, status, admin_notes, created_at, updated_at, resolved_at</p>
+                <p><strong class="text-[var(--foreground)]">contact_messages:</strong> id, sender_name, sender_email, issue_type, subject, description, recipient_email, created_at</p>
+              </div>
+            </div>
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4">
+              <p class="text-sm font-bold mb-2">REST APIs (Port 5000)</p>
+              <ul class="space-y-1.5 font-mono text-[var(--muted-foreground)]">
+                <li>POST /auth/register &amp; /auth/login</li>
+                <li>GET /auth/me (Bearer JWT)</li>
+                <li>GET /reports/stats (Public KPIs)</li>
+                <li>GET /reports (User history / Admin all)</li>
+                <li>POST /reports (Multer image + GPS)</li>
+                <li>PATCH /reports/:id (Admin status + proof)</li>
+                <li>POST /contact (Save developer ticket)</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      {
+        pill: '9. Cloud Upgrade',
+        tag: 'Slide 9 · SQLite vs MongoDB/Cloudinary',
+        title: 'Local-First Stack & Optional Cloud Scaling',
+        subtitle: 'Why SQLite + local uploads run out-of-the-box, and how MongoDB / PostgreSQL / Cloudinary fit in.',
+        render: () => `
+          <div class="mt-4 grid gap-4 sm:grid-cols-2 text-xs">
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-2">
+              <p class="text-sm font-bold text-[var(--primary)]">Currently Active (Zero Setup)</p>
+              <ul class="space-y-1.5 text-[var(--muted-foreground)]">
+                <li>• <strong class="text-[var(--foreground)]">Database:</strong> Built-in Node.js SQLite (node:sqlite) — runs locally with automatic schema &amp; demo seed data</li>
+                <li>• <strong class="text-[var(--foreground)]">Media Storage:</strong> Multer saves photos to server/uploads/ served statically at /uploads</li>
+              </ul>
+            </div>
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-2">
+              <p class="text-sm font-bold">Optional Cloud Production Upgrades</p>
+              <ul class="space-y-1.5 text-[var(--muted-foreground)]">
+                <li>• <strong class="text-[var(--foreground)]">MongoDB / PostgreSQL:</strong> Swap query layer in db.js &amp; routes for multi-server cloud persistence</li>
+                <li>• <strong class="text-[var(--foreground)]">Cloudinary / S3:</strong> Replace Multer diskStorage in upload.js using .env keys (already stubbed in .env.example)</li>
+              </ul>
+            </div>
+          </div>
+        `
+      }
+    ];
+
+    let idx = 0;
+    const stage = document.getElementById('slideStage');
+    const pills = document.getElementById('slidePills');
+    const counter = document.getElementById('slideCounter');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    function render() {
+      const s = slides[idx];
+      counter.textContent = `${idx + 1} / ${slides.length}`;
+      prevBtn.disabled = idx === 0;
+      nextBtn.disabled = idx === slides.length - 1;
+
+      stage.innerHTML = `
+        <span class="inline-block rounded-full bg-[var(--accent)] px-3 py-1 text-xs font-bold">${s.tag}</span>
+        <h2 class="mt-3 text-xl sm:text-2xl font-extrabold">${s.title}</h2>
+        <p class="mt-1.5 text-sm text-[var(--muted-foreground)]">${s.subtitle}</p>
+        ${s.render()}
+      `;
+
+      pills.innerHTML = slides
+        .map(
+          (item, i) => `
+          <button type="button" data-i="${i}" class="rounded-lg px-2.5 py-1.5 font-semibold transition border ${
+            i === idx
+              ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent'
+              : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)] hover:opacity-80'
+          }">${item.pill}</button>`
+        )
+        .join('');
+
+      pills.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          idx = Number(btn.dataset.i);
+          render();
+        });
+      });
+    }
+
+    prevBtn.addEventListener('click', () => {
+      if (idx > 0) {
+        idx--;
+        render();
+      }
+    });
+    nextBtn.addEventListener('click', () => {
+      if (idx < slides.length - 1) {
+        idx++;
+        render();
+      }
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' && idx < slides.length - 1) {
+        idx++;
+        render();
+      } else if (e.key === 'ArrowLeft' && idx > 0) {
+        idx--;
+        render();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
