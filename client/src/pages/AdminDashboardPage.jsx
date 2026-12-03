@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   Columns2,
+  Download,
   Filter,
   Images,
   List,
@@ -12,6 +13,7 @@ import {
   Map as MapIcon,
   MapPin,
   RefreshCw,
+  RotateCcw,
   Search,
   Trash2,
   Truck,
@@ -42,6 +44,7 @@ export default function AdminDashboardPage() {
 
   const proofCameraInputRef = useRef(null);
   const proofGalleryInputRef = useRef(null);
+  const restoreInputRef = useRef(null);
 
   // Selected report for map focus & update drawer
   const [activeReport, setActiveReport] = useState(null);
@@ -56,6 +59,8 @@ export default function AdminDashboardPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [backupBanner, setBackupBanner] = useState(null);
 
   const loadReports = useCallback(async () => {
     setLoading(true);
@@ -168,6 +173,63 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleDownloadBackup = async () => {
+    setBackupBusy(true);
+    setBackupBanner(null);
+    try {
+      const res = await api.get('/backup', { responseType: 'blob' });
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      const url = URL.createObjectURL(res.data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `civicclean-backup-${dateStamp}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      setBackupBanner({
+        type: 'success',
+        text: `Downloaded backup snapshot (civicclean-backup-${dateStamp}.json). Keep this file safe before redeploying.`,
+      });
+    } catch (err) {
+      setBackupBanner({
+        type: 'error',
+        text: err.response?.data?.error || 'Failed to download backup.',
+      });
+    } finally {
+      setBackupBusy(false);
+    }
+  };
+
+  const handleRestoreFile = async (file) => {
+    if (!file) return;
+    setBackupBusy(true);
+    setBackupBanner(null);
+    try {
+      const rawText = await file.text();
+      const parsed = JSON.parse(rawText);
+      const res = await api.post('/backup/restore', parsed);
+      const r = res.data.restored;
+      setActiveReport(null);
+      setCompareReport(null);
+      await loadReports();
+      setBackupBanner({
+        type: 'success',
+        text: `Backup restored: ${r.users} users, ${r.complaints} complaints, ${r.contactMessages} messages, and ${r.uploads} uploaded photos.`,
+      });
+    } catch (err) {
+      setBackupBanner({
+        type: 'error',
+        text:
+          err.response?.data?.error ||
+          err.message ||
+          'Could not restore backup. Make sure you selected a valid CivicClean .json backup file.',
+      });
+    } finally {
+      setBackupBusy(false);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Header */}
@@ -208,8 +270,67 @@ export default function AdminDashboardPage() {
             <RefreshCw className="h-3.5 w-3.5 transition-transform duration-300 group-hover:rotate-90" />
             Sync Reports
           </button>
+
+          <input
+            ref={restoreInputRef}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            onChange={(e) => {
+              handleRestoreFile(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+
+          <button
+            type="button"
+            disabled={backupBusy}
+            onClick={handleDownloadBackup}
+            title="Download all users, complaints, messages, and uploaded photos as JSON"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-bold text-sky-800 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-600 hover:bg-sky-600 hover:text-white hover:shadow-md active:scale-[0.98] disabled:opacity-60"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Download Backup
+          </button>
+
+          <button
+            type="button"
+            disabled={backupBusy}
+            onClick={() => restoreInputRef.current?.click()}
+            title="Restore database & photos from a downloaded backup JSON file"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-800 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500 hover:bg-amber-500 hover:text-white hover:shadow-md active:scale-[0.98] disabled:opacity-60"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Restore Backup
+          </button>
         </div>
       </div>
+
+      {backupBanner && (
+        <div
+          className={`mt-4 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs font-medium ${
+            backupBanner.type === 'success'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              : 'border-rose-200 bg-rose-50 text-rose-700'
+          }`}
+        >
+          <span className="inline-flex items-center gap-2">
+            {backupBanner.type === 'success' ? (
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+            ) : (
+              <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+            )}
+            {backupBanner.text}
+          </span>
+          <button
+            type="button"
+            onClick={() => setBackupBanner(null)}
+            className="font-bold hover:underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Summary Stats Cards (click to filter queue) */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
