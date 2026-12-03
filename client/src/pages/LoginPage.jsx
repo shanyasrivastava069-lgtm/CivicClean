@@ -1,16 +1,19 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, KeyRound, Mail, ShieldCheck, User, UserPlus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
+const ADMIN_EMAIL = 'admin@civicclean.org';
+
 export default function LoginPage() {
   const [searchParams] = useSearchParams();
   const initialRole = searchParams.get('role') === 'admin' ? 'admin' : 'citizen';
+  const passwordInputRef = useRef(null);
 
   const [mode, setMode] = useState('login'); // 'login' | 'register'
   const [role, setRole] = useState(initialRole);
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(initialRole === 'admin' ? ADMIN_EMAIL : '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -18,17 +21,25 @@ export default function LoginPage() {
   const { login, register } = useAuth();
   const navigate = useNavigate();
 
-  const fillDemo = (targetRole) => {
-    setMode('login');
-    setRole(targetRole);
+  const handleSelectRole = (nextRole) => {
+    setRole(nextRole);
     setError('');
-    if (targetRole === 'admin') {
-      setEmail('admin@civicclean.org');
-      setPassword('Admin@123');
-    } else {
-      setEmail('citizen@civicclean.org');
-      setPassword('Citizen@123');
+    if (nextRole === 'admin') {
+      setEmail(ADMIN_EMAIL);
+      setPassword('');
+      setTimeout(() => passwordInputRef.current?.focus(), 0);
+    } else if (email === ADMIN_EMAIL) {
+      setEmail('');
+      setPassword('');
     }
+  };
+
+  const fillCitizenDemo = () => {
+    setMode('login');
+    setRole('citizen');
+    setError('');
+    setEmail('citizen@civicclean.org');
+    setPassword('Citizen@123');
   };
 
   const handleSubmit = async (e) => {
@@ -40,7 +51,7 @@ export default function LoginPage() {
       const user =
         mode === 'login'
           ? await login({ email, password, role })
-          : await register({ name, email, password, role });
+          : await register({ name, email, password });
 
       navigate(user.role === 'admin' ? '/admin' : '/my-complaints', { replace: true });
     } catch (err) {
@@ -70,16 +81,16 @@ export default function LoginPage() {
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Quick Demo Accounts
+              Quick Demo Account
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              Click either button to autofill seeded credentials:
+              Click below to autofill demo citizen credentials, or register a new citizen account:
             </p>
-            <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
+            <div className="mt-3">
               <button
                 type="button"
-                onClick={() => fillDemo('citizen')}
-                className="group flex items-center justify-between rounded-xl border border-sky-200 bg-sky-50/70 px-3.5 py-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:bg-sky-100/70 hover:shadow-md active:scale-[0.98]"
+                onClick={fillCitizenDemo}
+                className="group flex w-full items-center justify-between rounded-xl border border-sky-200 bg-sky-50/70 px-3.5 py-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:bg-sky-100/70 hover:shadow-md active:scale-[0.98]"
               >
                 <div>
                   <p className="text-xs font-bold text-sky-900">Demo Citizen</p>
@@ -89,21 +100,11 @@ export default function LoginPage() {
                   Fill
                 </span>
               </button>
-
-              <button
-                type="button"
-                onClick={() => fillDemo('admin')}
-                className="group flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-100/70 hover:shadow-md active:scale-[0.98]"
-              >
-                <div>
-                  <p className="text-xs font-bold text-emerald-900">Demo Municipal Admin</p>
-                  <p className="text-[11px] text-emerald-700">admin@civicclean.org</p>
-                </div>
-                <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200 transition-colors group-hover:bg-emerald-600 group-hover:text-white group-hover:ring-emerald-600">
-                  Fill
-                </span>
-              </button>
             </div>
+            <p className="mt-3 text-[11px] text-slate-500">
+              Municipal Admin sign-in requires authorized credentials; new public accounts are
+              created as Citizen only.
+            </p>
           </div>
         </div>
 
@@ -130,6 +131,11 @@ export default function LoginPage() {
                 type="button"
                 onClick={() => {
                   setMode('register');
+                  setRole('citizen');
+                  if (email === ADMIN_EMAIL) {
+                    setEmail('');
+                    setPassword('');
+                  }
                   setError('');
                 }}
                 className={`rounded-lg py-2 text-sm font-semibold transition-all duration-200 active:scale-[0.98] ${
@@ -142,38 +148,45 @@ export default function LoginPage() {
               </button>
             </div>
 
-            {/* Role Toggle */}
-            <div className="mt-5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Select Role
-              </label>
-              <div className="mt-2 grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setRole('citizen')}
-                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all duration-200 active:scale-[0.98] ${
-                    role === 'citizen'
-                      ? 'border-sky-600 bg-sky-600 text-white shadow-sm shadow-sky-600/25'
-                      : 'border-slate-200 bg-white text-slate-600 hover:-translate-y-0.5 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700'
-                  }`}
-                >
-                  <User className="h-4 w-4" />
-                  Citizen
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRole('admin')}
-                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all duration-200 active:scale-[0.98] ${
-                    role === 'admin'
-                      ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm shadow-emerald-600/25'
-                      : 'border-slate-200 bg-white text-slate-600 hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700'
-                  }`}
-                >
-                  <ShieldCheck className="h-4 w-4" />
-                  Municipal Admin
-                </button>
+            {/* Role Toggle (Sign In) or Citizen-only badge (Register) */}
+            {mode === 'login' ? (
+              <div className="mt-5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Select Role
+                </label>
+                <div className="mt-2 grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => handleSelectRole('citizen')}
+                    className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all duration-200 active:scale-[0.98] ${
+                      role === 'citizen'
+                        ? 'border-sky-600 bg-sky-600 text-white shadow-sm shadow-sky-600/25'
+                        : 'border-slate-200 bg-white text-slate-600 hover:-translate-y-0.5 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700'
+                    }`}
+                  >
+                    <User className="h-4 w-4" />
+                    Citizen
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectRole('admin')}
+                    className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all duration-200 active:scale-[0.98] ${
+                      role === 'admin'
+                        ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm shadow-emerald-600/25'
+                        : 'border-slate-200 bg-white text-slate-600 hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700'
+                    }`}
+                  >
+                    <ShieldCheck className="h-4 w-4" />
+                    Municipal Admin
+                  </button>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="mt-5 flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50/70 px-3.5 py-2.5 text-xs font-semibold text-sky-800">
+                <User className="h-4 w-4 shrink-0 text-sky-600" />
+                <span>Registering as a Citizen account (admin registration is disabled).</span>
+              </div>
+            )}
 
             {error && (
               <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
@@ -220,12 +233,17 @@ export default function LoginPage() {
                 <div className="relative mt-1.5">
                   <KeyRound className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-slate-400" />
                   <input
+                    ref={passwordInputRef}
                     type="password"
                     required
                     minLength={6}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Minimum 6 characters"
+                    placeholder={
+                      mode === 'login' && role === 'admin'
+                        ? 'Enter admin password'
+                        : 'Minimum 6 characters'
+                    }
                     className="w-full rounded-xl border border-slate-300 py-2.5 pr-3 pl-9 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20"
                   />
                 </div>
@@ -240,7 +258,7 @@ export default function LoginPage() {
                   ? 'Please wait...'
                   : mode === 'login'
                     ? `Sign In as ${role === 'admin' ? 'Admin' : 'Citizen'}`
-                    : `Create ${role === 'admin' ? 'Admin' : 'Citizen'} Account`}
+                    : 'Create Citizen Account'}
               </button>
             </form>
           </div>
