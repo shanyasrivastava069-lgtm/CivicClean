@@ -1,7 +1,5 @@
 # CivicClean
 
-Live Deployment: https://civicclean-coro.onrender.com/
-
 ## Public Waste Collection Monitoring System
 
 A full-stack civic-tech web application connecting citizens and municipal sanitation teams to report, geotag, monitor, and verify public waste cleanup.
@@ -85,12 +83,13 @@ npm run dev
 - **Frontend (Vite)**: `http://localhost:5173`
 - **Backend API (Express)**: `http://localhost:5000`
 
-### Demo Accounts (Seeded Automatically)
+### Demo Citizen Account (Seeded Automatically)
 
 | Role | Email | Password |
 | :--- | :--- | :--- |
 | **Citizen** | `citizen@civicclean.org` | `Citizen@123` |
-| **Municipal Admin** | `admin@civicclean.org` | `Admin@123` |
+
+*(Municipal Admin accounts are provisioned internally; public registration creates Citizen accounts only.)*
 
 ---
 
@@ -100,7 +99,7 @@ Routes are exposed at both root (`/auth/...`, `/reports/...`) and `/api/*` (used
 
 | Method | Endpoint | Auth | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/auth/register` | Public | Register a new Citizen or Admin account |
+| `POST` | `/auth/register` | Public | Register a new Citizen account |
 | `POST` | `/auth/login` | Public | Authenticate user and receive JWT |
 | `GET` | `/auth/me` | Bearer JWT | Fetch authenticated user profile |
 | `GET` | `/reports/stats` | Public | Summary counts (total, pending, inProgress, resolved) |
