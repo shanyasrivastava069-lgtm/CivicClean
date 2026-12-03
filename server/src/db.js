@@ -69,7 +69,7 @@ export function initDatabase() {
       'INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)'
     );
     const citizenRes = insertUser.run('Aarav Sharma', 'citizen@civicclean.org', citizenHash, 'citizen');
-    insertUser.run('Maya Verma', 'admin@civicclean.org', adminHash, 'admin');
+    insertUser.run('Shanya', 'admin@civicclean.org', adminHash, 'admin');
 
     const citizenId = Number(citizenRes.lastInsertRowid);
 
