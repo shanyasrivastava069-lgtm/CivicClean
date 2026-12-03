@@ -1,4 +1,7 @@
 import 'dotenv/config';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import multer from 'multer';
@@ -8,6 +11,12 @@ import reportRoutes from './routes/reports.js';
 import contactRoutes from './routes/contact.js';
 
 initDatabase();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const clientDistDir = path.resolve(__dirname, '../../client/dist');
+const clientIndexFile = path.join(clientDistDir, 'index.html');
+const hasClientBuild = fs.existsSync(clientIndexFile);
 
 const app = express();
 const PORT = Number(process.env.PORT || 5000);
@@ -25,6 +34,20 @@ app.get('/health', (_req, res) => {
   res.json({ ok: true, service: 'public-waste-monitoring-api' });
 });
 
+if (hasClientBuild) {
+  app.use(express.static(clientDistDir));
+  app.get('*', (req, res, next) => {
+    const isApiOrAsset =
+      req.path.startsWith('/api') ||
+      req.path.startsWith('/uploads') ||
+      req.path === '/health';
+    if (!isApiOrAsset && !req.headers.authorization && req.accepts(['html', 'json']) === 'html') {
+      return res.sendFile(clientIndexFile);
+    }
+    return next();
+  });
+}
+
 // Mount directly as specified (/auth/*, /reports/*, /contact) and under /api/* for Vite proxy convenience
 app.use('/auth', authRoutes);
 app.use('/reports', reportRoutes);
@@ -32,6 +55,22 @@ app.use('/contact', contactRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/contact', contactRoutes);
+
+if (hasClientBuild) {
+  app.get('*', (req, res, next) => {
+    if (
+      req.path.startsWith('/api') ||
+      req.path.startsWith('/auth') ||
+      req.path.startsWith('/reports') ||
+      req.path.startsWith('/contact') ||
+      req.path.startsWith('/uploads') ||
+      req.path === '/health'
+    ) {
+      return next();
+    }
+    return res.sendFile(clientIndexFile);
+  });
+}
 
 app.use((err, _req, res, _next) => {
   if (err instanceof multer.MulterError) {
