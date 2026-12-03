@@ -9,6 +9,7 @@ import { initDatabase, uploadsDir } from './db.js';
 import authRoutes from './routes/auth.js';
 import reportRoutes from './routes/reports.js';
 import contactRoutes from './routes/contact.js';
+import backupRoutes from './routes/backup.js';
 
 initDatabase();
 
@@ -27,6 +28,8 @@ app.use(
     credentials: true,
   })
 );
+app.use('/backup', express.json({ limit: '50mb' }), backupRoutes);
+app.use('/api/backup', express.json({ limit: '50mb' }), backupRoutes);
 app.use(express.json());
 app.use('/uploads', express.static(uploadsDir));
 
@@ -63,6 +66,7 @@ if (hasClientBuild) {
       req.path.startsWith('/auth') ||
       req.path.startsWith('/reports') ||
       req.path.startsWith('/contact') ||
+      req.path.startsWith('/backup') ||
       req.path.startsWith('/uploads') ||
       req.path === '/health'
     ) {
