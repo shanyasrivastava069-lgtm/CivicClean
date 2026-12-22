@@ -68,10 +68,14 @@ export function initDatabase() {
     const insertUser = db.prepare(
       'INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)'
     );
-    const citizenRes = insertUser.run('Aarav Sharma', 'citizen@civicclean.org', citizenHash, 'citizen');
+    const shanyaRes = insertUser.run('Shanya', 'citizen@civicclean.org', citizenHash, 'citizen');
+    const neelaRes = insertUser.run('Neela', 'neela@civicclean.org', citizenHash, 'citizen');
+    const priyaRes = insertUser.run('Priya', 'priya@civicclean.org', citizenHash, 'citizen');
     insertUser.run('Shanya', 'admin@civicclean.org', adminHash, 'admin');
 
-    const citizenId = Number(citizenRes.lastInsertRowid);
+    const shanyaCitizenId = Number(shanyaRes.lastInsertRowid);
+    const neelaCitizenId = Number(neelaRes.lastInsertRowid);
+    const priyaCitizenId = Number(priyaRes.lastInsertRowid);
 
     const insertComplaint = db.prepare(`
       INSERT INTO complaints (
@@ -82,10 +86,10 @@ export function initDatabase() {
 
     const seedRows = [
       [
-        citizenId,
+        shanyaCitizenId,
         'Plastic & Mixed',
         'Community bin overflowing onto the sidewalk near Market Cross junction. Stray animals are scattering bags.',
-        '/uploads/seed-waste-1.svg',
+        '/uploads/seed-waste-1.webp',
         null,
         12.9756,
         77.6042,
@@ -97,10 +101,10 @@ export function initDatabase() {
         null,
       ],
       [
-        citizenId,
+        neelaCitizenId,
         'Construction Debris',
         'Unmarked rubble and broken concrete dumped beside the park perimeter overnight.',
-        '/uploads/seed-waste-2.svg',
+        '/uploads/seed-waste-2.webp',
         null,
         12.9682,
         77.5895,
@@ -112,10 +116,10 @@ export function initDatabase() {
         null,
       ],
       [
-        citizenId,
+        shanyaCitizenId,
         'Organic Waste',
         'Rotting vegetable and fruit crates stacked behind the central bus bay causing foul odor.',
-        '/uploads/seed-waste-3.svg',
+        '/uploads/seed-waste-3.webp',
         '/uploads/seed-clean-3.svg',
         12.9784,
         77.5718,
@@ -127,10 +131,10 @@ export function initDatabase() {
         '2026-11-29 14:10:00',
       ],
       [
-        citizenId,
+        priyaCitizenId,
         'E-Waste',
         'Discarded monitor casings, packaging foam, and cables left near storm drain inlet.',
-        '/uploads/seed-waste-4.svg',
+        '/uploads/seed-waste-4.webp',
         '/uploads/seed-clean-4.svg',
         12.9614,
         77.6381,
@@ -142,10 +146,10 @@ export function initDatabase() {
         '2026-11-30 16:45:00',
       ],
       [
-        citizenId,
+        neelaCitizenId,
         'Hazardous / Medical',
         'Broken fluorescent tubes and chemical paint tins abandoned near empty corner plot.',
-        '/uploads/seed-waste-1.svg',
+        '/uploads/seed-waste-5.webp',
         null,
         12.9841,
         77.5964,
@@ -161,5 +165,50 @@ export function initDatabase() {
     for (const row of seedRows) {
       insertComplaint.run(...row);
     }
+  }
+
+  // Upgrade legacy SVG seed report images to real photos on existing databases
+  const seedImageUpgrades = [
+    ['Plastic & Mixed', '/uploads/seed-waste-1.svg', '/uploads/seed-waste-1.webp'],
+    ['Construction Debris', '/uploads/seed-waste-2.svg', '/uploads/seed-waste-2.webp'],
+    ['Organic Waste', '/uploads/seed-waste-3.svg', '/uploads/seed-waste-3.webp'],
+    ['E-Waste', '/uploads/seed-waste-4.svg', '/uploads/seed-waste-4.webp'],
+    ['Hazardous / Medical', '/uploads/seed-waste-1.svg', '/uploads/seed-waste-5.webp'],
+  ];
+  const upgradeSeedImage = db.prepare(
+    'UPDATE complaints SET image_url = ? WHERE waste_type = ? AND image_url = ?'
+  );
+  for (const [wasteType, oldUrl, newUrl] of seedImageUpgrades) {
+    upgradeSeedImage.run(newUrl, wasteType, oldUrl);
+  }
+
+  // Upgrade legacy single-citizen seed assignments on existing databases
+  db.prepare(
+    "UPDATE users SET name = 'Shanya' WHERE email = 'citizen@civicclean.org' AND role = 'citizen' AND name = 'Aarav Sharma'"
+  ).run();
+
+  const findUserByEmail = db.prepare('SELECT id FROM users WHERE email = ?');
+  const ensureCitizen = (name, email) => {
+    const existing = findUserByEmail.get(email);
+    if (existing) return Number(existing.id);
+    const hash = bcrypt.hashSync('Citizen@123', 10);
+    const res = db
+      .prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)')
+      .run(name, email, hash, 'citizen');
+    return Number(res.lastInsertRowid);
+  };
+
+  const legacyCitizen = findUserByEmail.get('citizen@civicclean.org');
+  if (legacyCitizen) {
+    const legacyCitizenId = Number(legacyCitizen.id);
+    const neelaId = ensureCitizen('Neela', 'neela@civicclean.org');
+    const priyaId = ensureCitizen('Priya', 'priya@civicclean.org');
+
+    const reassignSeedReport = db.prepare(
+      'UPDATE complaints SET citizen_id = ? WHERE citizen_id = ? AND waste_type = ? AND address = ?'
+    );
+    reassignSeedReport.run(neelaId, legacyCitizenId, 'Construction Debris', 'Lalbagh East Avenue, Ward 22');
+    reassignSeedReport.run(priyaId, legacyCitizenId, 'E-Waste', 'Outer Ring Tech Park Gate, Ward 31');
+    reassignSeedReport.run(neelaId, legacyCitizenId, 'Hazardous / Medical', '12th Main Civic Enclave, Ward 05');
   }
 }
