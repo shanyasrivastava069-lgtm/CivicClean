@@ -1,174 +1,79 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { Router } from 'express';
-import { db, uploadsDir } from '../db.js';
-import { requireAuth, requireRole } from '../middleware/auth.js';
 
-const router = Router();
-
-function readNonSeedUploads() {
-  if (!fs.existsSync(uploadsDir)) return [];
-  const entries = fs.readdirSync(uploadsDir, { withFileTypes: true });
-  const files = [];
-
-  for (const entry of entries) {
-    if (!entry.isFile()) continue;
-    if (entry.name.startsWith('seed-')) continue;
-    const fullPath = path.join(uploadsDir, entry.name);
-    files.push({
-      filename: entry.name,
-      dataBase64: fs.readFileSync(fullPath).toString('base64'),
-    });
+const svgTemplate = ({ bgTop, bgBottom, accent, title, subtitle, badge, variant }) => `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="520" viewBox="0 0 800 520">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${bgTop}"/>
+      <stop offset="100%" stop-color="${bgBottom}"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="520" fill="url(#sky)"/>
+  <rect x="0" y="340" width="800" height="180" fill="#334155"/>
+  <rect x="0" y="330" width="800" height="14" fill="#94a3b8"/>
+  ${
+    variant === 'clean'
+      ? `
+      <circle cx="670" cy="110" r="46" fill="#fde047" opacity="0.9"/>
+      <rect x="110" y="250" width="70" height="90" rx="10" fill="#16a34a"/>
+      <rect x="104" y="240" width="82" height="14" rx="5" fill="#15803d"/>
+      <path d="M135 288 l12 12 l22 -24" stroke="#ffffff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="260" y="295" width="320" height="45" rx="8" fill="#10b981" opacity="0.22"/>
+      <text x="420" y="324" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" font-weight="700" fill="#ecfdf5">SITE CLEARED &amp; SANITIZED</text>
+      `
+      : `
+      <rect x="120" y="235" width="90" height="105" rx="8" fill="#475569"/>
+      <rect x="112" y="222" width="106" height="16" rx="4" fill="#1e293b"/>
+      <ellipse cx="320" cy="332" rx="95" ry="38" fill="#78350f"/>
+      <circle cx="290" cy="306" r="26" fill="${accent}"/>
+      <circle cx="338" cy="296" r="30" fill="#eab308"/>
+      <circle cx="385" cy="316" r="24" fill="#64748b"/>
+      <rect x="425" y="288" width="44" height="44" rx="6" transform="rotate(14 447 310)" fill="#f97316"/>
+      <circle cx="255" cy="322" r="18" fill="#22c55e" opacity="0.8"/>
+      `
   }
-  return files;
-}
+  <rect x="28" y="28" width="190" height="36" rx="18" fill="${accent}"/>
+  <text x="123" y="51" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#ffffff">${badge}</text>
+  <rect x="28" y="405" width="744" height="86" rx="14" fill="rgba(15, 23, 42, 0.82)"/>
+  <text x="52" y="442" font-family="system-ui, sans-serif" font-size="22" font-weight="700" fill="#f8fafc">${title}</text>
+  <text x="52" y="472" font-family="system-ui, sans-serif" font-size="15" fill="#cbd5e1">${subtitle}</text>
+</svg>`;
 
-function syncSqliteSequence(tableName) {
-  const maxId = db.prepare(`SELECT COALESCE(MAX(id), 0) AS maxId FROM ${tableName}`).get().maxId;
-  db.prepare('UPDATE sqlite_sequence SET seq = ? WHERE name = ?').run(maxId, tableName);
-}
-
-router.get('/', requireAuth, requireRole('admin'), (_req, res) => {
-  const users = db
-    .prepare('SELECT id, name, email, password_hash, role, created_at FROM users ORDER BY id ASC')
-    .all();
-  const complaints = db.prepare('SELECT * FROM complaints ORDER BY id ASC').all();
-  const contactMessages = db.prepare('SELECT * FROM contact_messages ORDER BY id ASC').all();
-  const uploads = readNonSeedUploads();
-
-  const dateStamp = new Date().toISOString().slice(0, 10);
-  const payload = {
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    users,
-    complaints,
-    contactMessages,
-    uploads,
-  };
-
-  res.setHeader('Content-Type', 'application/json');
-  res.setHeader(
-    'Content-Disposition',
-    `attachment; filename="civicclean-backup-${dateStamp}.json"`
-  );
-  return res.send(JSON.stringify(payload, null, 2));
-});
-
-router.post('/restore', requireAuth, requireRole('admin'), (req, res) => {
-  const body = req.body;
-  if (!body || !Array.isArray(body.users) || !Array.isArray(body.complaints)) {
-    return res.status(400).json({
-      error: 'Invalid backup file. Expected JSON containing "users" and "complaints" arrays.',
-    });
-  }
-
-  const hasAdmin = body.users.some((u) => u && u.role === 'admin' && u.email && u.password_hash);
-  if (!hasAdmin) {
-    return res.status(400).json({
-      error: 'Backup must contain at least one valid admin user so access is preserved.',
-    });
-  }
-
-  const contactMessages = Array.isArray(body.contactMessages) ? body.contactMessages : [];
-  const uploads = Array.isArray(body.uploads) ? body.uploads : [];
-
-  try {
-    db.exec('BEGIN IMMEDIATE');
-
-    db.exec('DELETE FROM complaints; DELETE FROM contact_messages; DELETE FROM users;');
-
-    const insertUser = db.prepare(
-      `INSERT INTO users (id, name, email, password_hash, role, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`
-    );
-    for (const u of body.users) {
-      insertUser.run(
-        Number(u.id),
-        String(u.name || ''),
-        String(u.email || '').toLowerCase(),
-        String(u.password_hash || ''),
-        u.role === 'admin' ? 'admin' : 'citizen',
-        String(u.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19))
-      );
-    }
-
-    const insertComplaint = db.prepare(
-      `INSERT INTO complaints (
-        id, citizen_id, waste_type, description, image_url, resolved_image_url,
-        latitude, longitude, address, status, admin_notes, created_at, updated_at, resolved_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    );
-    for (const c of body.complaints) {
-      insertComplaint.run(
-        Number(c.id),
-        Number(c.citizen_id),
-        String(c.waste_type || 'Plastic & Mixed'),
-        String(c.description || ''),
-        String(c.image_url || '/uploads/seed-waste-1.webp'),
-        c.resolved_image_url ? String(c.resolved_image_url) : null,
-        Number(c.latitude),
-        Number(c.longitude),
-        String(c.address || ''),
-        ['Pending', 'In Progress', 'Resolved'].includes(c.status) ? c.status : 'Pending',
-        c.admin_notes ? String(c.admin_notes) : null,
-        String(c.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19)),
-        String(c.updated_at || new Date().toISOString().replace('T', ' ').slice(0, 19)),
-        c.resolved_at ? String(c.resolved_at) : null
-      );
-    }
-
-    const insertMessage = db.prepare(
-      `INSERT INTO contact_messages (
-        id, sender_name, sender_email, issue_type, subject, description, recipient_email, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-    );
-    for (const m of contactMessages) {
-      insertMessage.run(
-        Number(m.id),
-        String(m.sender_name || ''),
-        String(m.sender_email || ''),
-        String(m.issue_type || 'General Feedback'),
-        String(m.subject || ''),
-        String(m.description || ''),
-        String(m.recipient_email || 'shanyasrivastava069@gmail.com'),
-        String(m.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19))
-      );
-    }
-
-    syncSqliteSequence('users');
-    syncSqliteSequence('complaints');
-    syncSqliteSequence('contact_messages');
-
-    db.exec('COMMIT');
-  } catch (err) {
-    db.exec('ROLLBACK');
-    return res.status(400).json({ error: err.message || 'Failed to restore database backup.' });
-  }
-
+export function ensureSeedImages(uploadsDir) {
   fs.mkdirSync(uploadsDir, { recursive: true });
-  for (const entry of fs.readdirSync(uploadsDir, { withFileTypes: true })) {
-    if (entry.isFile() && !entry.name.startsWith('seed-')) {
-      fs.unlinkSync(path.join(uploadsDir, entry.name));
+
+  const assets = [
+    {
+      filename: 'seed-clean-3.svg',
+      spec: {
+        bgTop: '#dcfce7',
+        bgBottom: '#bbf7d0',
+        accent: '#16a34a',
+        badge: 'AFTER CLEANUP',
+        title: 'Central Bus Bay Cleared & Disinfected',
+        subtitle: 'Verified by Municipal Crew #14 — zero residual waste',
+        variant: 'clean',
+      },
+    },
+    {
+      filename: 'seed-clean-4.svg',
+      spec: {
+        bgTop: '#d1fae5',
+        bgBottom: '#a7f3d0',
+        accent: '#059669',
+        badge: 'AFTER CLEANUP',
+        title: 'Tech Park Drain Perimeter Restored',
+        subtitle: 'Sorted e-waste sent to certified recycler; area swept clean',
+        variant: 'clean',
+      },
+    },
+  ];
+
+  for (const item of assets) {
+    const targetPath = path.join(uploadsDir, item.filename);
+    if (!fs.existsSync(targetPath)) {
+      fs.writeFileSync(targetPath, svgTemplate(item.spec), 'utf8');
     }
   }
-
-  let restoredUploads = 0;
-  for (const item of uploads) {
-    if (!item || typeof item.filename !== 'string' || typeof item.dataBase64 !== 'string') continue;
-    const safeName = path.basename(item.filename);
-    if (!safeName || safeName.startsWith('seed-') || safeName.includes('..')) continue;
-    fs.writeFileSync(path.join(uploadsDir, safeName), Buffer.from(item.dataBase64, 'base64'));
-    restoredUploads += 1;
-  }
-
-  return res.json({
-    restored: {
-      users: body.users.length,
-      complaints: body.complaints.length,
-      contactMessages: contactMessages.length,
-      uploads: restoredUploads,
-    },
-  });
-});
-
-export default router;
+}
