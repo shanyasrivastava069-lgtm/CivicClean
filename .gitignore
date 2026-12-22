@@ -18,6 +18,7 @@ server/*.db-shm
 server/*.db-wal
 server/uploads/*
 !server/uploads/seed-*.svg
+!server/uploads/seed-*.webp
 
 # Logs & OS files
 *.log
