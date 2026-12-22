@@ -104,7 +104,7 @@ router.post('/restore', requireAuth, requireRole('admin'), (req, res) => {
         Number(c.citizen_id),
         String(c.waste_type || 'Plastic & Mixed'),
         String(c.description || ''),
-        String(c.image_url || '/uploads/seed-waste-1.svg'),
+        String(c.image_url || '/uploads/seed-waste-1.webp'),
         c.resolved_image_url ? String(c.resolved_image_url) : null,
         Number(c.latitude),
         Number(c.longitude),
